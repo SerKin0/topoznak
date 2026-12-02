@@ -22,7 +22,7 @@
     graded: false,
     result: null,
     selfAssessment: null,
-    mode: "auto",
+    mode: "manual",
     filter: "all",
     query: "",
     route: "trainer",
@@ -51,6 +51,7 @@
   let boardResizeObserver = null;
   let atlasResizeTimer = 0;
   let atlasPhotoUrls = [];
+  let selfAdvanceTimer = 0;
   let photoObjectUrls = [];
   let photoDraftUrl = null;
   let photoDialogUrl = null;
@@ -109,6 +110,7 @@
       boardFrame: document.querySelector(".board-frame"),
       boardStage: document.getElementById("board-stage"),
       boardHint: document.getElementById("board-hint"),
+      boardNote: document.getElementById("board-note"),
       overlay: document.getElementById("reference-overlay"),
       referenceThumb: document.getElementById("reference-thumb"),
       checkBefore: document.getElementById("check-before"),
@@ -349,7 +351,7 @@
   }
 
   function readMode() {
-    return storageGet(MODE_KEY) === "manual" ? "manual" : "auto";
+    return storageGet(MODE_KEY) === "auto" ? "auto" : "manual";
   }
 
   function saveMode() {
@@ -432,6 +434,7 @@
     els.taskCategory.textContent = CATEGORY_BY_ID[symbol.category].label;
     els.taskPage.textContent = String(symbol.sourcePage);
     appendColorInline(els.taskColor, symbol.color, "Цвет: ");
+    appendColorInline(els.boardNote, symbol.color, "Цвет: ");
 
     els.overlay.src = symbol.target;
     els.overlay.alt = "";
@@ -455,6 +458,7 @@
     els.resultBadge.textContent = "Верно";
     els.resultScore.textContent = "0%";
     els.resultReason.textContent = "";
+    scheduleSelfCheckAdvance(0);
     els.selfCheck.hidden = true;
     els.selfCheckLead.textContent = "Сравните рисунок с эталоном и отметьте результат сами.";
     els.markGood.setAttribute("aria-pressed", "false");
@@ -564,15 +568,26 @@
     window.addEventListener("resize", handleViewportResize);
   }
 
+  function boardRatio() {
+    return window.innerHeight > window.innerWidth * 1.15 ? 3 / 4 : 4 / 3;
+  }
+
+  function updateBoardRatio() {
+    const ratio = boardRatio();
+    if (els.boardStage) els.boardStage.style.setProperty("aspect-ratio", String(ratio));
+    if (els.boardFrame) els.boardFrame.style.aspectRatio = "auto";
+  }
+
   function fitBoardStage() {
     if (!els.boardFrame || !els.boardStage || els.views.trainer.hidden) return;
 
+    updateBoardRatio();
     els.boardStage.style.width = "100%";
     els.boardStage.style.height = "auto";
     const rect = els.boardFrame.getBoundingClientRect();
     if (rect.width < 20 || rect.height < 20) return;
 
-    const ratio = 4 / 3;
+    const ratio = boardRatio();
     let width = rect.width;
     let height = width / ratio;
     if (height > rect.height) {
@@ -985,7 +1000,8 @@
     els.selfCheckLead.textContent = "Совпадение: считается...";
     els.markGood.setAttribute("aria-pressed", "false");
     els.markReview.setAttribute("aria-pressed", "false");
-    els.nextButton.hidden = true;
+    els.nextButton.textContent = "Дальше сразу";
+    els.nextButton.hidden = false;
     els.retryButton.hidden = true;
     els.colorCheck.textContent = color.message;
     els.colorCheck.dataset.state = color.state;
@@ -1032,8 +1048,9 @@
     state.selfAssessment = verdict;
     els.markGood.setAttribute("aria-pressed", String(isGood));
     els.markReview.setAttribute("aria-pressed", String(!isGood));
+    /* Both verdicts move on to the next card; the timer is in scheduleSelfCheckAdvance. */
     els.nextButton.hidden = false;
-    els.retryButton.hidden = isGood;
+    els.retryButton.hidden = false;
 
     state.progress[state.currentId] = {
       status: isGood ? "mastered" : "review",
@@ -1047,8 +1064,17 @@
     refreshAtlasStatuses();
     if (state.route === "progress") renderProgress();
 
-    announce(isGood ? "Отмечено: совпало." : "Отмечено: есть ошибки. Знак добавлен на повторение.");
-    els.nextButton.focus({ preventScroll: true });
+    announce(isGood ? "Отмечено: совпало. Следующий знак." : "Отмечено: есть ошибки. Следующий знак.");
+    scheduleSelfCheckAdvance(650);
+  }
+
+  function scheduleSelfCheckAdvance(delay) {
+    if (selfAdvanceTimer) window.clearTimeout(selfAdvanceTimer);
+    selfAdvanceTimer = window.setTimeout(() => {
+      selfAdvanceTimer = 0;
+      if (state.mode !== "manual" || !state.graded || els.nextButton.hidden) return;
+      goToNextSymbol();
+    }, delay);
   }
 
   function updateOverlay() {
@@ -1074,6 +1100,7 @@
     els.markReview.setAttribute("aria-pressed", "false");
     els.retryButton.hidden = true;
     els.nextButton.hidden = true;
+    els.nextButton.textContent = "Следующий знак";
     els.colorCheck.textContent = "";
     delete els.colorCheck.dataset.state;
     els.overlay.hidden = true;
