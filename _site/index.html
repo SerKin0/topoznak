@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Топознак. Тренажёр военных топографических обозначений</title>
+  <meta name="description" content="Тренажёр условных знаков: нарисуйте обозначение по памяти и проверьте себя автоматически или по эталону. Атлас, прогресс и архив фотографий.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="app-static.css">
+  <script src="data.js" defer></script>
+  <script src="grading.js" defer></script>
+  <script src="photos.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#trainer" aria-label="Топознак, открыть тренажёр">
+        <span class="brand-name">ТОПОЗНАК</span>
+        <span class="brand-note">полевой тренажёр</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Разделы приложения">
+        <a href="#trainer" data-route="trainer">Тренажёр</a>
+        <a href="#atlas" data-route="atlas">Атлас</a>
+        <a href="#photos" data-route="photos">Фото</a>
+        <a href="#progress" data-route="progress">Прогресс</a>
+      </nav>
+
+      <div class="topbar-progress" aria-label="Общий прогресс">
+        <span class="topbar-progress-label">Освоено</span>
+        <span class="topbar-progress-value"><span id="header-mastered">0</span><span class="slash">/</span><span id="header-total">83</span></span>
+      </div>
+    </div>
+    <div class="header-meter" aria-hidden="true"><span id="header-meter-fill"></span></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="view" id="trainer" aria-labelledby="task-title">
+      <div class="view-shell">
+        <div class="task-head">
+          <div class="task-copy">
+            <p class="eyebrow">Знак <span id="task-index">01</span> из <span class="js-total">83</span></p>
+            <h1 class="task-title" id="task-title">Пункт управления (штаб) полка</h1>
+            <div class="task-meta">
+              <span id="task-category">Управление и связь</span>
+              <span class="meta-separator" aria-hidden="true">/</span>
+              <span>Сборник, с. <span id="task-page">1</span></span>
+              <span class="meta-separator" aria-hidden="true">/</span>
+              <span class="color-hint" id="task-color">Цвет: чёрный и красный</span>
+            </div>
+          </div>
+          <div class="task-brief">
+            <span class="field-label">Задание</span>
+            <p id="task-brief-text">Нарисуйте знак по памяти. Приложение сравнит контур с эталоном. Подписи в проверке не участвуют.</p>
+          </div>
+        </div>
+
+        <div class="workspace">
+          <div class="sheet-column">
+            <div class="sheet">
+              <div class="sheet-head" aria-label="Инструменты рисования">
+                <div class="tool-group" role="group" aria-label="Инструмент">
+                  <button class="tool-button is-active" id="brush-tool" type="button" aria-pressed="true">
+                    Кисть <kbd>B</kbd>
+                  </button>
+                  <button class="tool-button" id="eraser-tool" type="button" aria-pressed="false">
+                    Ластик <kbd>E</kbd>
+                  </button>
+                </div>
+
+                <div class="tool-group" role="group" aria-label="Цвет линии">
+                  <span class="tool-label">Цвет</span>
+                  <button class="color-button is-active" type="button" data-color="black" aria-label="Чёрный цвет" aria-pressed="true">
+                    <span class="color-swatch color-black" aria-hidden="true"></span>
+                    <span class="color-name">Чёрный</span>
+                  </button>
+                  <button class="color-button" type="button" data-color="red" aria-label="Красный цвет" aria-pressed="false">
+                    <span class="color-swatch color-red" aria-hidden="true"></span>
+                    <span class="color-name">Красный</span>
+                  </button>
+                </div>
+
+                <div class="tool-group tool-group-actions" role="group" aria-label="История рисунка">
+                  <button class="tool-button" id="undo-button" type="button" disabled>Отменить</button>
+                  <button class="tool-button" id="redo-button" type="button" disabled>Вернуть</button>
+                  <button class="tool-button" id="clear-button" type="button" disabled>Очистить</button>
+                </div>
+              </div>
+
+              <div class="board-frame">
+                <div class="board-stage" id="board-stage">
+                  <div class="board-grid" aria-hidden="true"></div>
+                  <canvas id="drawing-canvas" width="1400" height="1050" aria-label="Лист для рисования условного знака" aria-describedby="canvas-help">Ваш рисунок. Используйте мышь, перо или палец.</canvas>
+                  <img class="reference-overlay" id="reference-overlay" alt="" width="1000" height="750" hidden>
+                  <p class="board-hint" id="board-hint">Рисуйте здесь</p>
+                  <span class="corner-mark corner-tl" aria-hidden="true"></span>
+                  <span class="corner-mark corner-tr" aria-hidden="true"></span>
+                  <span class="corner-mark corner-bl" aria-hidden="true"></span>
+                  <span class="corner-mark corner-br" aria-hidden="true"></span>
+                </div>
+              </div>
+
+              <div class="sheet-foot">
+                <p id="canvas-help">Мышь, перо или палец. Сетка помогает держать пропорции.</p>
+                <p class="sheet-foot-note">Эталон ляжет поверх этого же листа.</p>
+              </div>
+            </div>
+          </div>
+
+          <aside class="check-column" aria-labelledby="check-heading">
+            <div class="panel">
+              <div class="panel-head">
+                <h2 id="check-heading">Проверка</h2>
+                <label class="mode-control" for="check-mode">
+                  <span class="sr-only">Режим проверки</span>
+                  <select id="check-mode">
+                    <option value="auto">Автопроверка</option>
+                    <option value="manual">Самопроверка</option>
+                  </select>
+                </label>
+                <span class="stage-number" id="stage-number">01</span>
+              </div>
+
+              <div class="panel-body" id="check-before">
+                <p class="panel-lead" id="check-lead">Сначала рисунок, потом проверка. Приложение сравнит контур, пропорции и цвет.</p>
+                <button class="button button-primary" id="reveal-button" type="button" disabled>Проверить рисунок</button>
+                <p class="field-help" id="reveal-help">Нарисуйте хотя бы одну линию.</p>
+              </div>
+
+              <div class="panel-body" id="check-after" hidden>
+                <div class="result-card" id="result-card" hidden>
+                  <div class="result-head">
+                    <span class="result-badge" id="result-badge">Верно</span>
+                    <span class="result-score" id="result-score">0%</span>
+                  </div>
+                  <p class="result-reason" id="result-reason"></p>
+                </div>
+
+                <div class="reference-card">
+                  <div class="reference-card-head">
+                    <span class="field-label">Эталон</span>
+                    <span id="reference-color">чёрный и красный</span>
+                  </div>
+                  <img id="reference-thumb" alt="" width="300" height="100">
+                </div>
+
+                <label class="switch-row" for="overlay-toggle">
+                  <input id="overlay-toggle" type="checkbox" checked>
+                  <span>Показывать поверх рисунка</span>
+                </label>
+
+                <label class="range-field" for="overlay-opacity">
+                  <span>Прозрачность эталона</span>
+                  <input id="overlay-opacity" type="range" min="10" max="70" value="35">
+                </label>
+
+                <p class="color-check" id="color-check" role="status"></p>
+
+                <div class="self-check" id="self-check" hidden>
+                  <p class="self-check-lead" id="self-check-lead" aria-live="polite">Сравните рисунок с эталоном и отметьте результат сами.</p>
+                  <div class="verdict-group" role="group" aria-label="Самооценка">
+                    <button class="button button-verdict" id="mark-good" type="button" aria-pressed="false">Совпало</button>
+                    <button class="button button-verdict" id="mark-review" type="button" aria-pressed="false">Есть ошибки</button>
+                  </div>
+                </div>
+
+                <div class="result-actions">
+                  <button class="button button-primary" id="next-button" type="button" hidden>Следующий знак</button>
+                  <button class="button button-quiet" id="retry-button" type="button" hidden>Попробовать ещё</button>
+                </div>
+              </div>
+
+              <div class="panel-foot">
+                <div class="panel-progress">
+                  <div class="panel-progress-head">
+                    <span>Освоено</span>
+                    <strong><span id="panel-mastered">0</span> / <span class="js-total">83</span></strong>
+                  </div>
+                  <div class="mini-meter" aria-hidden="true"><span id="panel-meter-fill"></span></div>
+                </div>
+                <a class="text-link" href="#progress">Смотреть прогресс</a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="atlas" aria-labelledby="atlas-title" hidden>
+      <div class="view-shell">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Справочник</p>
+            <h1 class="page-title" id="atlas-title">Атлас знаков</h1>
+            <p class="page-lead">83 базовых знака и ваши фото. Загруженные знаки появляются в начале атласа.</p>
+          </div>
+          <div class="index-block" aria-label="Размер набора">
+            <span class="field-label">Базовых</span>
+            <strong>83</strong>
+            <span>знаков</span>
+          </div>
+        </div>
+
+        <form class="atlas-add" id="atlas-add-form" novalidate>
+          <div class="atlas-add-copy">
+            <span class="field-label">Новый знак</span>
+            <p>Фото добавится в атлас.</p>
+          </div>
+          <button class="atlas-add-picker" id="atlas-add-picker" type="button">Выбрать фото</button>
+          <label class="sr-only" for="atlas-add-file">Файл нового знака</label>
+          <input class="sr-only" id="atlas-add-file" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1">
+          <label class="atlas-add-name" for="atlas-add-name">
+            <span class="sr-only">Название нового знака</span>
+            <input id="atlas-add-name" type="text" maxlength="80" placeholder="Название" autocomplete="off">
+          </label>
+          <button class="button button-primary atlas-add-submit" id="atlas-add-submit" type="submit" disabled>Добавить</button>
+        </form>
+        <p class="atlas-add-status" id="atlas-add-status" role="status"></p>
+
+        <div class="atlas-tools">
+          <div class="search-field">
+            <label for="atlas-search">Найти знак</label>
+            <input id="atlas-search" type="search" placeholder="Например, танк или связь" autocomplete="off">
+          </div>
+          <div class="filter-group" role="group" aria-label="Фильтр по разделам">
+            <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">Все <span id="atlas-all-count">83</span></button>
+            <button class="filter-button" type="button" data-filter="control" aria-pressed="false">Управление <span>18</span></button>
+            <button class="filter-button" type="button" data-filter="weapons" aria-pressed="false">Вооружение <span>59</span></button>
+            <button class="filter-button" type="button" data-filter="engineering" aria-pressed="false">Инженерия <span>6</span></button>
+            <button class="filter-button" type="button" data-filter="custom" aria-pressed="false">Свои <span id="atlas-custom-count">0</span></button>
+          </div>
+        </div>
+
+        <p class="result-count" id="atlas-count" aria-live="polite">Показано 12 из 83.</p>
+        <div class="atlas-grid" id="atlas-grid"></div>
+
+        <div class="atlas-pager" id="atlas-pager" hidden>
+          <button class="pager-button" id="atlas-prev" type="button">Назад</button>
+          <span class="pager-info" id="atlas-page-info" aria-live="polite">1 / 7</span>
+          <button class="pager-button" id="atlas-next" type="button">Вперёд</button>
+        </div>
+
+        <div class="empty-state" id="atlas-empty" hidden>
+          <h2>Ничего не найдено</h2>
+          <p>Попробуйте другое название или сбросьте фильтр раздела.</p>
+          <button class="button button-secondary" id="atlas-reset" type="button">Сбросить фильтры</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="photos" aria-labelledby="photos-title" hidden>
+      <div class="view-shell">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Архив</p>
+            <h1 class="page-title" id="photos-title">Фото</h1>
+            <p class="page-lead">Загружайте фотографии новых обозначений. JPG, PNG или WebP до 20 МБ. Они останутся в этом браузере и будут доступны в архиве.</p>
+          </div>
+          <div class="index-block" aria-label="Количество фотографий">
+            <span class="field-label">В архиве</span>
+            <strong id="photo-count">0</strong>
+            <span>фото</span>
+          </div>
+        </div>
+
+        <form class="photo-upload" id="photo-form" novalidate>
+          <div class="photo-picker" id="photo-picker">
+            <button class="photo-picker-label" id="photo-picker-button" type="button">
+              <span class="field-label">Новое обозначение</span>
+              <span class="photo-picker-text" id="photo-picker-text">Выберите фото или перетащите файл</span>
+            </button>
+            <img class="photo-preview" id="photo-preview" alt="" width="176" height="104" hidden>
+            <label class="sr-only" for="photo-file">Файл фотографии</label>
+            <input class="sr-only" id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1">
+          </div>
+          <label class="photo-name-field" for="photo-name">
+            <span class="field-label">Название</span>
+            <input id="photo-name" type="text" maxlength="80" placeholder="Например, наблюдательный пункт" autocomplete="off">
+          </label>
+          <button class="button button-primary photo-submit" id="photo-submit" type="submit" disabled>Загрузить</button>
+        </form>
+
+        <p class="photo-status" id="photo-status" role="status"></p>
+        <div class="photo-grid" id="photo-grid"></div>
+
+        <div class="photo-empty" id="photo-empty" hidden>
+          <p class="eyebrow">Пока пусто</p>
+          <h2>Добавьте первое фото</h2>
+          <p>Сфотографируйте обозначение или выберите готовое изображение. Название поможет найти его в архиве.</p>
+        </div>
+
+        <div class="atlas-pager" id="photo-pager" hidden>
+          <button class="pager-button" id="photo-prev" type="button">Назад</button>
+          <span class="pager-info" id="photo-page-info" aria-live="polite">1 / 1</span>
+          <button class="pager-button" id="photo-next" type="button">Вперёд</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="progress" aria-labelledby="progress-title" hidden>
+      <div class="view-shell">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Итоги</p>
+            <h1 class="page-title" id="progress-title">Прогресс</h1>
+            <p class="page-lead" id="progress-lead">Отметки сохраняются в этом браузере. Рисунки не сохраняются: тренировка всегда начинается с чистого листа.</p>
+          </div>
+          <div class="index-block" aria-label="Освоено знаков">
+            <span class="field-label">Освоено</span>
+            <strong id="progress-hero-count">0</strong>
+            <span>из 83</span>
+          </div>
+        </div>
+
+        <div class="progress-layout">
+          <section class="summary-panel" aria-labelledby="summary-heading">
+            <h2 id="summary-heading">Общая картина</h2>
+            <div class="big-meter" aria-hidden="true"><span id="big-meter-fill"></span></div>
+            <dl class="stat-list">
+              <div>
+                <dt>Освоено</dt>
+                <dd id="stat-mastered">0</dd>
+              </div>
+              <div>
+                <dt>На повторении</dt>
+                <dd id="stat-review">0</dd>
+              </div>
+              <div>
+                <dt>Неправильных ответов</dt>
+                <dd id="stat-wrong">0</dd>
+              </div>
+              <div>
+                <dt>Ещё не начато</dt>
+                <dd id="stat-new">83</dd>
+              </div>
+            </dl>
+            <a class="button button-primary button-wide" href="#trainer" id="continue-button">Продолжить тренировку</a>
+            <p class="field-help">Продолжение открывает случайный знак, который ещё не освоен.</p>
+          </section>
+
+          <section class="review-panel" aria-labelledby="review-heading">
+            <div class="panel-head">
+              <h2 id="review-heading">Стоит повторить</h2>
+              <span class="stage-number" id="review-count">0</span>
+            </div>
+            <div id="review-list" class="review-list"></div>
+            <p class="review-more" id="review-more" hidden></p>
+            <p class="empty-copy" id="review-empty" hidden>Ошибок пока нет. Знаки с неверным контуром или цветом появятся здесь.</p>
+          </section>
+        </div>
+
+        <h2 class="section-heading">По разделам</h2>
+        <div class="category-progress" id="category-progress"></div>
+
+        <div class="reset-zone">
+          <div>
+            <h2>Начать заново</h2>
+            <p>Сбросит освоенные знаки, отметки на повторение и историю оценок. Рисунки не затрагиваются.</p>
+          </div>
+          <button class="button button-danger-quiet" id="reset-progress" type="button">Сбросить прогресс</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>Учебный набор по сборнику «Основные условные обозначения, применяемые в боевых документах», страницы 1-7.</p>
+      <a href="osnovnye_uslovnye_oboznachenija.pdf" target="_blank" rel="noopener">Открыть PDF сборника</a>
+    </div>
+  </footer>
+
+  <dialog class="reset-dialog" id="reset-dialog" aria-labelledby="reset-title">
+    <form method="dialog">
+      <p class="eyebrow">Сброс</p>
+      <h2 id="reset-title">Сбросить прогресс?</h2>
+      <p>Все отметки «Совпало» и «Есть ошибки» будут удалены. Это действие нельзя отменить.</p>
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="submit" value="cancel">Оставить</button>
+        <button class="button button-danger" type="submit" value="confirm">Сбросить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="photo-dialog" id="photo-dialog" aria-labelledby="photo-dialog-title">
+    <div class="photo-dialog-head">
+      <div>
+        <p class="field-label">Фото</p>
+        <h2 id="photo-dialog-title">Обозначение</h2>
+      </div>
+      <button class="photo-dialog-close" id="photo-dialog-close" type="button" aria-label="Закрыть фото">Закрыть</button>
+    </div>
+    <img id="photo-dialog-image" alt="" width="1000" height="750">
+    <div class="photo-dialog-foot">
+      <span id="photo-dialog-date"></span>
+    </div>
+  </dialog>
+
+  <div class="sr-only" id="live-region" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript>
+    <div class="noscript">Для тренажёра нужен JavaScript. Включите его в настройках браузера и обновите страницу.</div>
+  </noscript>
+</body>
+</html>
